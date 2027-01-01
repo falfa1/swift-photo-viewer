@@ -7,6 +7,9 @@ A fast photo viewer with a built-in photo editor, for Windows 10 and 11.
 Run `dist/SwiftPhotoSetup.exe`. It installs for the current user, without an administrator password.
 To use it on another PC, copy that one file there and run it.
 
+To update, run the new setup. It finds the installed version, replaces it in the same folder and keeps your
+settings, even while the viewer is open. It never puts an older version over a newer one.
+
 `dist/SwiftPhoto.exe` is the program on its own. It also runs without installing, for example from a USB stick.
 
 Switches for setting up many PCs: `SwiftPhotoSetup.exe /S` installs silently, `/desktop` adds a desktop
@@ -59,7 +62,7 @@ If something goes wrong, details are in `%LOCALAPPDATA%\SwiftPhoto\log.txt`.
 
     bash run-tests.sh <work folder>                    # viewer and editor: features, corrupt files, random use, speed
     obj\Scaling.exe <viewer exe> <photo> <output folder>   # no cut-off text at 100% to 300% display scaling
-    tests/ui.ps1, tests/install.ps1                    # drive the real window and the real installer
+    tests/ui.ps1, tests/install.ps1, tests/upgrade.ps1     # drive the real window, the installer and updates
 
 ## License
 

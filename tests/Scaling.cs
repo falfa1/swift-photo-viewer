@@ -23,8 +23,12 @@ namespace SwiftPhoto
             Application.SetCompatibleTextRenderingDefault(false);
             foreach (int percent in new int[] { 100, 125, 150, 175, 200, 250, 300 })
             {
-                Setup(percent, false, args[2]);
-                Setup(percent, true, args[2]);
+                Setup(percent, false, null, "", args[2]);
+                Setup(percent, true, null, "-done", args[2]);
+                Setup(percent, false, new Version(1, 0, 1), "-update", args[2]);
+                Setup(percent, true, new Version(1, 0, 1), "-updated", args[2]);
+                Setup(percent, false, SwiftPhotoSetup.Installer.Mine, "-again", args[2]);
+                Setup(percent, false, new Version(10, 20, 30), "-newer", args[2]);
                 if (percent <= 250) Viewer(percent, args[0], args[1], args[2]);
             }
             Console.WriteLine(failures == 0 ? "SCALING: ALL PASSED" : failures + " FAILED");
@@ -33,15 +37,15 @@ namespace SwiftPhoto
 
         static void Check(bool ok, string what) { if (!ok) { failures++; Console.WriteLine("  FAIL " + what); } }
 
-        static void Setup(int percent, bool done, string folder)
+        static void Setup(int percent, bool done, Version have, string tag, string folder)
         {
-            using (SwiftPhotoSetup.SetupForm f = new SwiftPhotoSetup.SetupForm(@"C:\none", percent / 100f))
+            using (SwiftPhotoSetup.SetupForm f = new SwiftPhotoSetup.SetupForm(@"C:\none", percent / 100f, have))
             {
                 if (done)
                 {
                     // The same wording and steps as after a real install.
                     Get<Label>(f, "title").Text = "All done";
-                    Get<Label>(f, "text").Text = "Find it in the Start menu, or right-click a photo and choose Open with.";
+                    Get<Label>(f, "text").Text = (string)f.GetType().GetProperty("DoneText", BindingFlags.NonPublic | BindingFlags.Instance).GetValue(f, null);
                     Get<CheckBox>(f, "desktop").Visible = Get<CheckBox>(f, "makeDefault").Visible = false;
                     Get<Button>(f, "install").Text = "&Open it";
                     typeof(SwiftPhotoSetup.SetupForm).GetMethod("Arrange", BindingFlags.NonPublic | BindingFlags.Instance).Invoke(f, null);
@@ -50,7 +54,7 @@ namespace SwiftPhoto
                 f.Location = new Point(-6000, 0);
                 f.Show();
                 Application.DoEvents();
-                string name = "setup " + percent + "%" + (done ? " done" : "");
+                string name = "setup " + percent + "%" + tag;
                 List<Control> seen = new List<Control>();
                 foreach (Control c in f.Controls)
                 {
@@ -62,7 +66,7 @@ namespace SwiftPhoto
                     Size need = c is Label ? c.GetPreferredSize(new Size(c.Width, 0)) : c is CheckBox ? c.GetPreferredSize(Size.Empty) : TextRenderer.MeasureText(c.Text, c.Font);
                     Check(need.Width <= c.Width && need.Height <= c.Height, name + ": cut off: " + c.Text + " needs " + need + " has " + c.Size);
                 }
-                Save(f, folder + "\\setup-" + percent + (done ? "-done" : "") + ".png");
+                Save(f, folder + "\\setup-" + percent + tag + ".png");
             }
         }
 

@@ -49,7 +49,10 @@ namespace SwiftPhotoSetup
                 if (uninstall) return RunUninstall(silent, from);
                 if (silent)
                 {
-                    Installer.Install(dir ?? Installer.InstalledFolder() ?? Installer.DefaultFolder, desktop);
+                    string place = dir ?? Installer.InstalledFolder() ?? Installer.DefaultFolder;
+                    Version have = Installer.VersionIn(place);
+                    if (have != null && have > Installer.Mine) return 1638;      // Windows' code for "another version is already installed"
+                    Installer.Install(place, desktop);
                     return 0;
                 }
                 Application.Run(new SetupForm(dir ?? Installer.InstalledFolder() ?? Installer.DefaultFolder));
@@ -105,6 +108,15 @@ namespace SwiftPhotoSetup
                 string s = k == null ? null : k.GetValue("InstallLocation") as string;
                 return string.IsNullOrEmpty(s) ? null : s;
             }
+        }
+
+        public static Version Mine { get { Version v = Assembly.GetExecutingAssembly().GetName().Version; return new Version(v.Major, v.Minor, v.Build); } }
+
+        /// <summary>The version of the program in a folder, or null if it is not there.</summary>
+        public static Version VersionIn(string folder)
+        {
+            try { FileVersionInfo i = FileVersionInfo.GetVersionInfo(Path.Combine(Path.GetFullPath(folder), ExeName)); return new Version(i.FileMajorPart, i.FileMinorPart, i.FileBuildPart); }
+            catch (FileNotFoundException) { return null; }
         }
 
         public static string Install(string folder, bool desktop)
@@ -295,17 +307,21 @@ namespace SwiftPhotoSetup
         readonly Label title = new Label(), text = new Label();
         readonly PictureBox pic = new PictureBox();
         readonly string folder;
+        readonly bool update;
         readonly float scale;
         string exe;
 
-        public SetupForm(string dir) : this(dir, ScreenScale()) { }
+        public SetupForm(string dir) : this(dir, ScreenScale(), Installer.VersionIn(dir)) { }
 
         /// <param name="displayScale">1 at 100% display scaling, 1.5 at 150% and so on</param>
-        internal SetupForm(string dir, float displayScale)
+        /// <param name="have">the version already installed, or null</param>
+        internal SetupForm(string dir, float displayScale, Version have)
         {
             folder = dir;
             scale = displayScale;
-            bool update = File.Exists(Path.Combine(dir, Installer.ExeName));
+            Version mine = Installer.Mine;
+            bool again = have != null && have == mine, newer = have != null && have > mine;
+            update = have != null && have < mine;
             AutoScaleMode = AutoScaleMode.None;         // Arrange does the scaling
             Font = new Font("Segoe UI", S(13), GraphicsUnit.Pixel);
             FormBorderStyle = FormBorderStyle.FixedDialog;
@@ -319,17 +335,30 @@ namespace SwiftPhotoSetup
             title.Font = new Font("Segoe UI Semibold", S(20), GraphicsUnit.Pixel);
             title.Text = "Swift Photo Viewer";
             text.ForeColor = Color.FromArgb(90, 90, 90);
-            text.Text = update ? "A version is already installed. This will update it." : "A fast photo viewer for Windows 10 and 11.\nInstalls for you only. No administrator needed.";
+            text.Text = newer ? "You already have a newer version, " + have + ", so there is nothing to update."
+                : again ? "Version " + mine + " is already installed. You can install it again to repair it."
+                : update ? (have.Major == 0 ? "A version is already installed." : "You have version " + have + ".") + " This updates it to " + mine + "."
+                : "A fast photo viewer and editor for Windows 10 and 11.\nInstalls for you only. No administrator needed.";
             desktop.Text = "Add a shortcut to the &desktop";
             makeDefault.Text = "Make it my de&fault photo app (opens Settings)";
-            install.Text = update ? "&Update" : "&Install";
+            install.Text = update ? "&Update" : again ? "&Reinstall" : "&Install";
             install.Click += delegate { Go(); };
-            close.Text = "Cancel";
+            close.Text = newer ? "Close" : "Cancel";
             close.Click += delegate { Close(); };
             foreach (Button b in new Button[] { install, close }) b.FlatStyle = FlatStyle.System;
-            AcceptButton = install; CancelButton = close;
+            AcceptButton = newer ? close : install; CancelButton = close;
             Controls.AddRange(new Control[] { pic, title, text, desktop, makeDefault, install, close });
+            if (newer) desktop.Visible = makeDefault.Visible = install.Visible = false;
             Arrange();
+        }
+
+        string DoneText
+        {
+            get
+            {
+                return update ? "Updated to version " + Installer.Mine + ". If Swift Photo Viewer is open, close it and open it again to see what is new."
+                    : "Find it in the Start menu, or right-click a photo and choose Open with.";
+            }
         }
 
         static float ScreenScale() { using (Graphics g = Graphics.FromHwnd(IntPtr.Zero)) return Math.Max(1, g.DpiX / 96f); }
@@ -376,7 +405,7 @@ namespace SwiftPhotoSetup
             {
                 exe = Installer.Install(folder, desktop.Checked);
                 title.Text = "All done";
-                text.Text = "Find it in the Start menu, or right-click a photo and choose Open with.";
+                text.Text = DoneText;
                 if (makeDefault.Checked)
                     Launch(Environment.OSVersion.Version.Build >= 22000 ? "ms-settings:defaultapps?registeredAppUser=Swift%20Photo%20Viewer" : "ms-settings:defaultapps", "");
                 desktop.Visible = makeDefault.Visible = false;
