@@ -106,6 +106,7 @@ namespace SwiftPhoto.Editing
             C("auto.film", "&Image/Convert film negative/Auto (balanced)", Keys.None, pixels, delegate { FilmNeg("Convert film negative", 0); });
             C("auto.film.kodak", "&Image/Convert film negative/Kodak 400 (warm)", Keys.None, pixels, delegate { FilmNeg("Convert film negative, Kodak 400", 1); });
             C("auto.film.fuji", "&Image/Convert film negative/Fujifilm 400 (cool)", Keys.None, pixels, delegate { FilmNeg("Convert film negative, Fujifilm 400", 2); });
+            C("auto.film.cool", "&Image/Convert film negative/Cool blue", Keys.None, pixels, delegate { FilmNeg("Convert film negative, cool blue", 3); });
             Line("&Image");
             C("image.size", "&Image/Image size…", Ctrl | Alt | Keys.I, has, ImageSize);
             C("image.canvas", "&Image/Canvas size…", Ctrl | Alt | Keys.C, has, CanvasSize);

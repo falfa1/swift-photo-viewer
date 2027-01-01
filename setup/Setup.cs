@@ -15,8 +15,8 @@ using SwiftPhoto;
 #if !SCALING_TEST    // that test compiles this file together with the viewer, which has its own
 [assembly: AssemblyTitle("Swift Photo Viewer Setup")]
 [assembly: AssemblyProduct("Swift Photo Viewer")]
-[assembly: AssemblyVersion("1.3.0.0")]
-[assembly: AssemblyFileVersion("1.3.0.0")]
+[assembly: AssemblyVersion("1.4.0.0")]
+[assembly: AssemblyFileVersion("1.4.0.0")]
 [assembly: TargetFramework(".NETFramework,Version=v4.6.2", FrameworkDisplayName = ".NET Framework 4.6.2")]
 #endif
 
