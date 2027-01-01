@@ -32,7 +32,7 @@ namespace SwiftPhoto.Editing
 
         public void Dispose() { lock (gate) { closed = true; if (hold != null) { hold.Dispose(); hold = null; } } }
 
-        public static void Remove(string stem) { foreach (string e in new string[] { Files.ProjectExt, ".txt" }) try { File.Delete(stem + e); } catch (Exception x) { Log.Write("Recovery: " + x.Message); } }
+        public static void Remove(string stem) { if (!Directory.Exists(Folder)) return; foreach (string e in new string[] { Files.ProjectExt, ".txt" }) try { File.Delete(stem + e); } catch (Exception x) { Log.Write("Recovery: " + x.Message); } }
 
         /// <summary>Copies left behind by a window that did not close normally, newest first.</summary>
         public static List<string> Left()

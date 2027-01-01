@@ -64,6 +64,7 @@ namespace SwiftPhoto.Editing
             Line("&File");
             C("file.save", "&File/Save", Ctrl | Keys.S, has, delegate { Save(null); }); Dlg();
             C("file.saveas", "&File/Save as…", Ctrl | Shift | Keys.S, has, delegate { SaveAs(null); }); Dlg();
+            C("file.quality", "&File/JPEG quality…", Keys.None, has, JpegQuality);
             Line("&File");
             C("file.close", "&File/Close", Ctrl | Keys.W, null, Close); Dlg();
 
@@ -219,7 +220,8 @@ namespace SwiftPhoto.Editing
             "Drag a slider, or double-click it to type a number. Right-click resets it.\n\n" +
             "SAVING\n" +
             "Save as a Swift Photo project to keep layers, text and adjustments editable.\n" +
-            "Photoshop (PSD) files keep layers and masks. JPEG and PNG save the finished picture.";
+            "Photoshop (PSD) files keep layers and masks. JPEG and PNG save the finished picture.\n" +
+            "File > JPEG quality sets how good and how big JPEG files are.";
 
         // ---- commands that need more than a line -----------------------------------------------------------------
 

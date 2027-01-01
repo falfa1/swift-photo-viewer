@@ -28,6 +28,7 @@ Start-Process $Old $a -Wait
 $k = Get-ItemProperty $un; $app = $k.InstallLocation; $exe = "$app\SwiftPhoto.exe"; $hash0 = (Get-FileHash $exe).Hash
 Ok ($k.DisplayVersion -eq $oldVersion) "version $($k.DisplayVersion) installed in $(if ($Folder) { 'a custom folder' } else { 'the usual folder' })"
 $v = Start-Process $exe "`"$Photo`"" -PassThru; Ok (Wait-Title $v '*Swift Photo Viewer') 'old version is open with a photo'
+$vh = $v.MainWindowHandle       # kept: a tooltip can pass for the main window later
 New-Item -ItemType Directory -Force $data | Out-Null; Set-Content "$data\upgrade-test.txt" 'mine'
 
 if ($Window) {
@@ -50,10 +51,10 @@ Ok ((Get-Item 'HKCU:\Software\Classes\.psd\OpenWithProgids' -ErrorAction Silentl
 $v.Refresh(); Ok (-not $v.HasExited -and $v.Responding) 'old window survived the update'
 # The old window now has to work with helpers from the new version.
 $gone = @(Helpers $v); foreach ($q in $gone) { try { [Diagnostics.Process]::GetProcessById($q.ProcessId).Kill() } catch { } }
-foreach ($i in 1..3) { [void][N]::PostMessageW($v.MainWindowHandle, 0x100, 0x27, 1); Start-Sleep -Milliseconds 400 }
-$now = @(Helpers $v | Where-Object { $gone.ProcessId -notcontains $_.ProcessId }); [N]::Shot($v.MainWindowHandle, "$OutDir\oldwindow-$oldVersion.png")
+foreach ($i in 1..3) { [void][N]::PostMessageW($vh, 0x100, 0x27, 1); Start-Sleep -Milliseconds 400 }
+$now = @(Helpers $v | Where-Object { $gone.ProcessId -notcontains $_.ProcessId }); [N]::Shot($vh, "$OutDir\oldwindow-$oldVersion.png")
 Ok ($now.Count -gt 0 -and $v.Responding) "old window still opens photos ($($now.Count) new helpers)"
-[void]$v.CloseMainWindow(); Ok ($v.WaitForExit(5000)) 'old window closes'
+[void][N]::PostMessageW($vh, 0x10, 0, 0); Ok ($v.WaitForExit(5000)) 'old window closes'
 $e = Start-Process $exe "`"$Psd`"" -PassThru; Ok (Wait-Title $e '*Swift Photo Editor') 'after restarting, the new editor is there'; [void]$e.CloseMainWindow(); [void]$e.WaitForExit(5000)
 
 '[same version again, then a newer one already there]'

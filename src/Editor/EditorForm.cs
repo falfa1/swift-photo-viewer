@@ -72,6 +72,7 @@ namespace SwiftPhoto.Editing
         public readonly ToolDef[] Tools = ToolDef.Make();
         public ToolDef ToolNow { get; private set; }
         public Pending PendingNow { get { return pending; } }
+        public List<ParamRow> PanelRows { get { return panel.Rows; } }
         public DocState Doc { get { return History.At < 0 ? null : History.Steps[History.At].State; } }
         public DocState FirstState { get; private set; }
         public uint Front { get { return colors.Front; } }
@@ -900,16 +901,14 @@ namespace SwiftPhoto.Editing
             try { if (original != null) { folder = Path.GetDirectoryName(original); name = Path.GetFileNameWithoutExtension(original) + (Files.IsProject(original) ? "" : "-edited"); } } catch (ArgumentException) { }
             if (simple && ext != ".jpg" && ext != ".jpeg") foreach (KeyValuePair<long, uint[]> t in Doc.Layers[0].Px.Tiles) { Rectangle r = new Rectangle(Tile.X(t.Key) * Tile.Size, Tile.Y(t.Key) * Tile.Size, Tile.Size, Tile.Size); if (r.Right <= Doc.W && r.Bottom <= Doc.H && t.Value[Tile.Count / 2] >> 24 != 255) clear = true; }
             string path = Dialogs.Save(this, folder, name, !simple ? (Files.IsPsd(original ?? "") ? 3 : 2) : ext == ".png" || clear ? 1 : 0);
-            if (path == null) return;
-            ext = Path.GetExtension(path).ToLowerInvariant();
-            if (ext == ".jpg" || ext == ".jpeg" || ext == ".jpe" || ext == ".jfif")
-            {
-                Param[] ps = { Param.Num("q", "Quality", 1, 100, quality, 0, "%"), Param.Note("92% looks the same as the original.") };
-                Pending p = new Pending { Title = "JPEG quality", Name = "Save", Ps = ps, V = new Values(ps), OkText = "Save", NoPreview = true };
-                p.Use = delegate(Values v) { quality = v.Int("q"); SaveTo(path, after); };
-                Begin(p);
-            }
-            else SaveTo(path, after);
+            if (path != null) SaveTo(path, after);
+        }
+
+        /// <summary>Saving never stops to ask about this, so it has its own place in the File menu.</summary>
+        void JpegQuality()
+        {
+            Param[] ps = { Param.Num("q", "Quality", 1, 100, quality, 0, "%"), Param.Note("92% looks the same as the original"), Param.Note("Higher is better, with bigger files"), Param.Note("Kept until you close the editor") };
+            Begin(new Pending { Title = "JPEG quality", Name = "JPEG quality", Ps = ps, V = new Values(ps), NoPreview = true, Use = delegate(Values v) { quality = v.Int("q"); } });
         }
 
         void SaveTo(string path, Action after)

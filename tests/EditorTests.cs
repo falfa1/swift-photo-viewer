@@ -410,7 +410,7 @@ namespace SwiftPhoto.Editing
                     {
                         Load(f, d); ulong h = Hash(f.Doc);
                         f.Do(c); Pump(f);
-                        if (f.PendingNow != null) { f.CancelPending(); Pump(f); if (Hash(f.Doc) != h) throw new Exception("Cancel did not bring the picture back"); f.Do(c); Pump(f); Grab(f).Dispose(); f.Apply(); Pump(f); }
+                        if (f.PendingNow != null) { LabelsFit(f, c.Id); f.CancelPending(); Pump(f); if (Hash(f.Doc) != h) throw new Exception("Cancel did not bring the picture back"); f.Do(c); Pump(f); Grab(f).Dispose(); f.Apply(); Pump(f); }
                         if (f.PendingNow != null) throw new Exception("the panel stayed open");
                         ran++;
                         Flat(f.Doc);
@@ -452,7 +452,9 @@ namespace SwiftPhoto.Editing
             f.HandleKey(Keys.Control | Keys.C); f.HandleKey(Keys.Control | Keys.V); Pump(f); Check("Copy and paste", f.Doc.Layers.Length == 2);
             // Saving through the window
             string p = Path.Combine(work, "window.jpg"); Dialogs.NextFile = p; File.Delete(p);
-            f.Do("file.save"); Pump(f); Check("JPEG asks for quality", f.PendingNow != null && f.PendingNow.Title == "JPEG quality"); f.Apply(); Pump(f); Check("Saved", File.Exists(p) && !f.Text.StartsWith("•"), f.Text);
+            f.Do("file.save"); Check("Saving a JPEG asks nothing more", f.PendingNow == null); Pump(f); Check("Saved", File.Exists(p) && !f.Text.StartsWith("•"), f.Text);
+            long usual = new FileInfo(p).Length; f.Do("file.quality"); Pump(f); Check("JPEG quality is in the menu", f.PendingNow != null && f.PendingNow.Title == "JPEG quality" && f.PendingNow.V["q"] == 92);
+            f.PendingNow.V.Set("q", 20); f.Apply(); Pump(f); f.Do("file.save"); Pump(f); Check("and is used for the next save", new FileInfo(p).Length < usual && f.PendingNow == null, usual + " then " + new FileInfo(p).Length);
             f.HandleKey(Keys.Control | Keys.J); Pump(f); Check("Changes are marked", f.Text.StartsWith("•"));
             Dialogs.NextAnswer = DialogResult.Cancel; f.Close(); Application.DoEvents(); Check("Cancel keeps the window open", !f.IsDisposed);
             string q = Path.Combine(work, "window.sphoto"); File.Delete(q); Dialogs.NextFile = q; f.Do("file.saveas"); Pump(f); Check("Project saved", File.Exists(q));
@@ -536,6 +538,20 @@ namespace SwiftPhoto.Editing
             passed++;
         }
 
+        /// <summary>No label in a side panel may be cut off or run into its value.</summary>
+        static void LabelsFit(EditorForm f, string id)
+        {
+            foreach (ParamRow r in f.PanelRows)
+            {
+                if (!r.Visible || r.P.Label == null) continue;
+                int need = TextRenderer.MeasureText(r.P.Label, r.P.Type == PType.Note ? Ui.Bold : Ui.Font, Size.Empty, TextFormatFlags.NoPadding | TextFormatFlags.NoPrefix).Width;
+                if (r.P.Type == PType.Bool) need += Ui.S(24);
+                if (r.P.Type == PType.Number) need += Ui.S(24) + Math.Max(TextRenderer.MeasureText(r.P.Min.ToString("F" + r.P.Decimals) + r.P.Unit, Ui.Font, Size.Empty, TextFormatFlags.NoPadding).Width, TextRenderer.MeasureText(r.P.Max.ToString("F" + r.P.Decimals) + r.P.Unit, Ui.Font, Size.Empty, TextFormatFlags.NoPadding).Width);
+                if (r.P.Type == PType.Choice) { int most = 0; foreach (string s in r.P.Choices) most = Math.Max(most, TextRenderer.MeasureText(s, Ui.Font, Size.Empty, TextFormatFlags.NoPadding).Width); need += most + Ui.S(40); }
+                if (need > r.Width) throw new Exception("text cut off in the panel: \"" + r.P.Label + "\" needs " + need + " of " + r.Width);
+            }
+        }
+
         static void Subject(string photo, int k)
         {
             string note; DocState s = Files.Open(photo, out note); byte[] rough;
@@ -561,7 +577,7 @@ namespace SwiftPhoto.Editing
             f.Activate(0); f.Do("edit.transform"); f.Canvas.Quad = EditorForm.Turned(f.Canvas.Quad, new PointF(f.Doc.W / 2f, f.Doc.H / 2f), 0.2); f.QuadDragged(); shot("9-transform"); f.CancelPending();
             f.PickTool(Tool.Crop); f.PendingNow.V["angle"] = 6; f.PendingNow.Edited(f.PendingNow.Ps[2]); f.PreviewChanged(); shot("a-crop"); f.HandleKey(Keys.Escape);
             f.Do("filter.oil"); shot("b-oil"); f.CancelPending(); f.Do("edit.fill"); shot("c-fill"); f.CancelPending();
-            f.Size = new Size(760, 560); shot("d-small"); f.Rescale(1.5f); f.Size = new Size(1700, 1050); shot("e-150"); f.Do("adj.selective"); shot("f-selective"); f.CancelPending(); Dialogs.NextAnswer = DialogResult.No; f.Close();
+            f.Size = new Size(760, 560); shot("d-small"); f.Rescale(1.5f); f.Size = new Size(1700, 1050); shot("e-150"); f.Do("adj.selective"); shot("f-selective"); f.CancelPending(); f.Do("file.quality"); shot("g-quality"); f.CancelPending(); Dialogs.NextAnswer = DialogResult.No; f.Close();
         }
     }
 }

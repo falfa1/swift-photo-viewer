@@ -676,7 +676,7 @@ namespace SwiftPhoto.Editing
                     if (to) { double dx = (x - cx) / cx, dy = (y - cy) / cy; sy = Math.Sqrt(dx * dx + dy * dy) * s.H; sx = (Math.Atan2(dx, -dy) / (2 * Math.PI) + 0.5) * s.W; }
                     else { double t = (x / s.W - 0.5) * 2 * Math.PI, d = y / s.H; sx = cx + Math.Sin(t) * d * cx; sy = cy - Math.Cos(t) * d * cy; }
                 });
-            }, Param.Pick("kind", "Direction", 0, "Flat to round (tiny planet)", "Round to flat"));
+            }, Param.Pick("kind", "Direction", 0, "To round (tiny planet)", "To flat"));
             Add("lenscorrect", "Distort", "Lens Correction", null, delegate(Raster s, Values v, Cancel c)
             {
                 double cx = s.W / 2.0, cy = s.H / 2.0, R2 = cx * cx + cy * cy, k = v["d"] / 100 * 0.45, z = 100 / v["z"], vig = v["v"] / 100, h = v["h"] / 100 * 0.4, u = v["p"] / 100 * 0.4;
