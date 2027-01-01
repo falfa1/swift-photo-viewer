@@ -447,7 +447,8 @@ namespace SwiftPhoto.Editing
             int rl, rh, gl, gh, bl, bh;
             Span(hr, tot, 0.002, out rl, out rh); Span(hg, tot, 0.002, out gl, out gh); Span(hb, tot, 0.002, out bl, out bh);
             const double gamma = 1.06;     // a gentle midtone lift, the way a print from a negative is made
-            return Lut(NegLut(rl, rh, gamma), NegLut(gl, gh, gamma), NegLut(bl, bh, gamma));
+            const double contrast = 0.18;  // soft S-curve, for the punch a printed photo has
+            return Lut(NegLut(rl, rh, gamma, contrast), NegLut(gl, gh, gamma, contrast), NegLut(bl, bh, gamma, contrast));
         }
 
         static void Span(long[] h, long total, double clip, out int lo, out int hi)
@@ -460,12 +461,17 @@ namespace SwiftPhoto.Editing
             if (hi <= lo) { lo = 0; hi = 255; }
         }
 
-        static byte[] NegLut(int lo, int hi, double gamma)
+        static byte[] NegLut(int lo, int hi, double gamma, double contrast)
         {
             if (hi <= lo) hi = lo + 1;
             double g = 1 / gamma;
             byte[] t = new byte[256];
-            for (int i = 0; i < 256; i++) t[i] = B(255 * Math.Pow(C1((255 - i - lo) / (double)(hi - lo)), g));
+            for (int i = 0; i < 256; i++)
+            {
+                double x = Math.Pow(C1((255 - i - lo) / (double)(hi - lo)), g);
+                double s = x * x * (3 - 2 * x);         // smoothstep: lifts lights, deepens darks, no clipping
+                t[i] = B(255 * (x + (s - x) * contrast));
+            }
             return t;
         }
     }
