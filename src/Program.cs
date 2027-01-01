@@ -13,8 +13,8 @@ using System.Windows.Forms;
 [assembly: AssemblyTitle("Swift Photo Viewer")]
 [assembly: AssemblyProduct("Swift Photo Viewer")]
 [assembly: AssemblyDescription("Fast photo viewer for Windows 10 and 11")]
-[assembly: AssemblyVersion("1.1.1.0")]
-[assembly: AssemblyFileVersion("1.1.1.0")]
+[assembly: AssemblyVersion("1.2.0.0")]
+[assembly: AssemblyFileVersion("1.2.0.0")]
 [assembly: TargetFramework(".NETFramework,Version=v4.6.2", FrameworkDisplayName = ".NET Framework 4.6.2")]
 [assembly: ComVisible(false)]
 

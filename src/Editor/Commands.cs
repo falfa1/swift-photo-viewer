@@ -103,6 +103,7 @@ namespace SwiftPhoto.Editing
             C("auto.tone", "&Image/Auto tone", Ctrl | Shift | Keys.L, pixels, delegate { Auto("Auto tone", 1); });
             C("auto.color", "&Image/Auto color", Ctrl | Shift | Keys.B, pixels, delegate { Auto("Auto color", 2); });
             C("auto.equalize", "&Image/Equalize", Keys.None, pixels, delegate { Auto("Equalize", 3); });
+            C("auto.film", "&Image/Convert film negative", Keys.None, pixels, delegate { Auto("Convert film negative", 4); });
             Line("&Image");
             C("image.size", "&Image/Image size…", Ctrl | Alt | Keys.I, has, ImageSize);
             C("image.canvas", "&Image/Canvas size…", Ctrl | Alt | Keys.C, has, CanvasSize);
@@ -277,7 +278,7 @@ namespace SwiftPhoto.Editing
         void Auto(string name, int kind)
         {
             DocState s = Doc;
-            Run(name, delegate(Cancel c) { Raster r = s.Current.Adjust != null ? Compositor.Flatten(s, s.SelArea, c) : s.Current.ToRaster(s.SelArea); return Ops.Recolor(s, kind == 3 ? Adjusts.Equalize(r) : Adjusts.Auto(r, kind), c); });
+            Run(name, delegate(Cancel c) { Raster r = s.Current.Adjust != null ? Compositor.Flatten(s, s.SelArea, c) : s.Current.ToRaster(s.SelArea); return Ops.Recolor(s, kind == 3 ? Adjusts.Equalize(r) : kind == 4 ? Adjusts.FilmNegative(r) : Adjusts.Auto(r, kind), c); });
         }
 
         void Duplicate()

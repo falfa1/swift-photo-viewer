@@ -26,6 +26,8 @@ viewer starts as fast as before. Press F1 in the editor for the shortcuts.
   sponge, blur, smudge, liquify, history brush, and removing things with content-aware fill
 - **Text, shapes, crop, straighten, free transform, distort**
 - **17 adjustments** (levels, curves, hue and saturation, ...) and **39 filters** (blurs, sharpening, noise, artistic, ...)
+- **Auto corrections:** auto contrast, tone, colour, equalize, and **Convert film negative** — turns a scanned colour
+  negative into a positive in one click, inverting it and removing the orange film tint (Image menu)
 - **Files:** opens photos, Photoshop files and its own `.sphoto` projects; saves those plus JPEG, PNG, TIFF and BMP
 
 Save as `.sphoto` to keep everything editable. In Photoshop files, text becomes pixels and adjustment layers

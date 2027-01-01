@@ -419,5 +419,54 @@ namespace SwiftPhoto.Editing
             for (int i = 0; i < 256; i++) { sum += h[i]; t[i] = total == 0 ? (byte)i : B(sum * 255.0 / total); }
             return Lut(t, t, t);
         }
+
+        /// <summary>
+        /// Turns a scanned colour negative into a positive: inverts each channel and removes the film's orange mask
+        /// by stretching each channel on its own. The balance is measured from the middle of the picture, so a black
+        /// scan border or the orange film edge does not throw it off.
+        /// </summary>
+        public static PixelFn FilmNegative(Raster r)
+        {
+            // Histogram of the inverted value of each channel, taken from the central 60%.
+            int x0 = r.W / 5, x1 = r.W - r.W / 5, y0 = r.H / 5, y1 = r.H - r.H / 5;
+            if (x1 <= x0 || y1 <= y0) { x0 = 0; x1 = r.W; y0 = 0; y1 = r.H; }
+            long[] hr = new long[256], hg = new long[256], hb = new long[256];
+            long tot = 0;
+            fixed (uint* p = r.P)
+                for (int y = y0; y < y1; y++)
+                {
+                    long row = (long)y * r.W;
+                    for (int x = x0; x < x1; x++)
+                    {
+                        uint q = p[row + x];
+                        if (q >> 24 < 128) continue;
+                        hr[255 - (int)(q >> 16 & 255)]++; hg[255 - (int)(q >> 8 & 255)]++; hb[255 - (int)(q & 255)]++; tot++;
+                    }
+                }
+            if (tot == 0) return delegate(uint* p, int n) { for (int i = 0; i < n; i++) p[i] ^= 0xFFFFFF; };
+            int rl, rh, gl, gh, bl, bh;
+            Span(hr, tot, 0.002, out rl, out rh); Span(hg, tot, 0.002, out gl, out gh); Span(hb, tot, 0.002, out bl, out bh);
+            const double gamma = 1.06;     // a gentle midtone lift, the way a print from a negative is made
+            return Lut(NegLut(rl, rh, gamma), NegLut(gl, gh, gamma), NegLut(bl, bh, gamma));
+        }
+
+        static void Span(long[] h, long total, double clip, out int lo, out int hi)
+        {
+            long cut = (long)(total * clip), sum = 0;
+            lo = 0; hi = 255;
+            while (lo < 255 && (sum += h[lo]) <= cut) lo++;
+            sum = 0;
+            while (hi > 0 && (sum += h[hi]) <= cut) hi--;
+            if (hi <= lo) { lo = 0; hi = 255; }
+        }
+
+        static byte[] NegLut(int lo, int hi, double gamma)
+        {
+            if (hi <= lo) hi = lo + 1;
+            double g = 1 / gamma;
+            byte[] t = new byte[256];
+            for (int i = 0; i < 256; i++) t[i] = B(255 * Math.Pow(C1((255 - i - lo) / (double)(hi - lo)), g));
+            return t;
+        }
     }
 }
