@@ -436,7 +436,7 @@ namespace SwiftPhoto
             Log.Trace("shown " + Path.GetFileName(path) + (img == null ? " ERROR " + errorCode.ToString("X8") : " " + img.W + "x" + img.H));
         }
 
-        static string Explain(int code, string path, out string codec)
+        internal static string Explain(int code, string path, out string codec)
         {
             codec = null;
             switch (code)
@@ -965,6 +965,19 @@ namespace SwiftPhoto
                 Log.Write("Shell: " + e.Message);
                 Toast("Windows couldn't do that");
             }
+        }
+
+        /// <summary>The editor is a program of its own, so nothing that happens there can touch this window.</summary>
+        void EditPhoto()
+        {
+            try
+            {
+                ProcessStartInfo si = new ProcessStartInfo(typeof(ViewerForm).Assembly.Location, current == null ? "--edit" : "--edit \"" + current + "\"");
+                si.UseShellExecute = false;
+                using (Process.Start(si)) { }
+                Toast("Opening the editor");
+            }
+            catch (Exception e) { Log.Write("Editor: " + e.Message); Toast("The editor couldn't be started"); }
         }
 
         void ShowInFolder() { if (current != null) ShellRun("explorer.exe", "/select,\"" + current + "\"", null); }

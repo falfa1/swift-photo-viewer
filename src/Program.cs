@@ -13,8 +13,8 @@ using System.Windows.Forms;
 [assembly: AssemblyTitle("Swift Photo Viewer")]
 [assembly: AssemblyProduct("Swift Photo Viewer")]
 [assembly: AssemblyDescription("Fast photo viewer for Windows 10 and 11")]
-[assembly: AssemblyVersion("1.0.1.0")]
-[assembly: AssemblyFileVersion("1.0.1.0")]
+[assembly: AssemblyVersion("1.1.0.0")]
+[assembly: AssemblyFileVersion("1.1.0.0")]
 [assembly: TargetFramework(".NETFramework,Version=v4.6.2", FrameworkDisplayName = ".NET Framework 4.6.2")]
 [assembly: ComVisible(false)]
 
@@ -28,19 +28,21 @@ namespace SwiftPhoto
         static int Main(string[] args)
         {
             if (args.Length > 0 && args[0] == "--decode-worker") return Decoder.RunWorkerProcess();
-            return RunViewer(args);
+            return RunWindow(args);
         }
 
         // Kept separate so decoder processes never load the windowing libraries.
         [MethodImpl(MethodImplOptions.NoInlining)]
-        static int RunViewer(string[] args)
+        static int RunWindow(string[] args)
         {
+            bool edit = args.Length > 0 && args[0] == "--edit";
+            if (edit) { string[] rest = new string[args.Length - 1]; Array.Copy(args, 1, rest, 0, rest.Length); args = rest; }
             try
             {
                 // Lets .NET compile startup code on spare cores, based on what the last run needed.
                 Directory.CreateDirectory(Log.Folder);
                 ProfileOptimization.SetProfileRoot(Log.Folder);
-                ProfileOptimization.StartProfile("startup.prof");
+                ProfileOptimization.StartProfile(edit ? "editor.prof" : "startup.prof");
             }
             catch (Exception) { }
 
@@ -56,16 +58,19 @@ namespace SwiftPhoto
                 catch (Exception) { }
             }
 
-            using (DecodeService service = new DecodeService(Assembly.GetExecutingAssembly().Location))
-            {
-                System.Windows.Forms.WindowsFormsSynchronizationContext.AutoInstall = false;
-                SynchronizationContext.SetSynchronizationContext(new NoPumpContext());
-                Application.EnableVisualStyles();
-                Application.SetCompatibleTextRenderingDefault(false);
-                Application.Run(new ViewerForm(service, path));
-            }
+            System.Windows.Forms.WindowsFormsSynchronizationContext.AutoInstall = false;
+            SynchronizationContext.SetSynchronizationContext(new NoPumpContext());
+            Application.EnableVisualStyles();
+            Application.SetCompatibleTextRenderingDefault(false);
+            if (edit || (path != null && Formats.IsEditorFile(path))) RunEditor(path); else RunViewer(path);
             return 0;
         }
+
+        // Two separate methods, so opening a photo never loads any of the editor.
+        [MethodImpl(MethodImplOptions.NoInlining)]
+        static void RunViewer(string path) { using (DecodeService service = new DecodeService(Assembly.GetExecutingAssembly().Location)) Application.Run(new ViewerForm(service, path)); }
+        [MethodImpl(MethodImplOptions.NoInlining)]
+        static void RunEditor(string path) { Application.Run(new Editing.EditorForm(path)); }
     }
 
     /// <summary>
@@ -95,10 +100,13 @@ namespace SwiftPhoto
         public static readonly string Folder = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "SwiftPhoto");
         static readonly object gate = new object();
         internal static bool Quiet;         // set by the test program
+        internal static Action<string> Heard;
         static readonly string traceFile = Environment.GetEnvironmentVariable("SWIFTPHOTO_TRACE");
 
         public static void Write(string text)
         {
+            Action<string> heard = Heard;
+            if (heard != null) heard(text);
             if (Quiet) return;
             try
             {

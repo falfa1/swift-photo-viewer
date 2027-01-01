@@ -12,6 +12,11 @@ namespace SwiftPhoto
             ".webp", ".heic", ".heif", ".avif", ".jxl", ".jxr", ".wdp", ".hdp", ".dds",
             ".dng", ".cr2", ".cr3", ".nef", ".arw", ".orf", ".rw2", ".raf", ".srw", ".pef" };
 
+        /// <summary>Files that only the editor opens.</summary>
+        public static readonly string[] EditorExtensions = { ".psd", ".psb", ".sphoto" };
+        public static bool IsEditorFile(string path) { foreach (string e in EditorExtensions) if (path.EndsWith(e, StringComparison.OrdinalIgnoreCase)) return true; return false; }
+        public static IEnumerable<string> Everything { get { foreach (string e in Extensions) yield return e; foreach (string e in EditorExtensions) yield return e; } }
+
         static readonly HashSet<string> set = new HashSet<string>(Extensions, StringComparer.OrdinalIgnoreCase);
 
         public static bool IsPhoto(string path)

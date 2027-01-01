@@ -156,6 +156,7 @@ namespace SwiftPhoto
             buttons = new List<Button>();
             Add(0, "\uE8E5", "Open (Ctrl+O)", OpenDialog, null);
             Add(0, "\uE946", "Photo details (I)", ToggleInfo, delegate { return current != null; }).On = delegate { return infoVisible; };
+            Add(0, "\uE70F", "Edit (E)", EditPhoto, null);
             Add(1, "\uE76B", "Previous (Left arrow)", delegate { Step(-1, false); }, delegate { return index > 0; });
             Add(1, "\uE76C", "Next (Right arrow)", delegate { Step(1, false); }, delegate { return index >= 0 && index < files.Count - 1; });
             Add(1, "\uE71F", "Zoom out (-)", delegate { ZoomStep(1 / 1.25, CanvasCenter); }, has).Optional = true;
@@ -362,7 +363,7 @@ namespace SwiftPhoto
         static readonly string[] HelpText = {
             "Left / Right\tPrevious / next photo", "Home / End\tFirst / last photo", "Mouse wheel\tZoom at the pointer", "Drag\tMove around a zoomed photo",
             "Double-click\tWhole photo / 100%", "0  or  1\tWhole photo  or  100%", "+  /  -\tZoom in / out", "R  /  Shift+R\tTurn right / left", "H\tMirror",
-            "F11  or  F\tFull screen", "S\tSlideshow", "T\tFilmstrip", "I\tPhoto details", "Delete\tMove to Recycle Bin", "Ctrl+C\tCopy photo", "Ctrl+O\tOpen", "F5\tReload", "Esc\tLeave full screen" };
+            "F11  or  F\tFull screen", "S\tSlideshow", "T\tFilmstrip", "I\tPhoto details", "E\tEdit: layers, text, filters and more", "Delete\tMove to Recycle Bin", "Ctrl+C\tCopy photo", "Ctrl+O\tOpen", "F5\tReload", "Esc\tLeave full screen" };
 
         void DrawHelp(Graphics g)
         {
@@ -476,6 +477,7 @@ namespace SwiftPhoto
             bool has = preview != null, cur = current != null;
             Item("Open…", "Ctrl+O", OpenDialog, true);
             menu.Items.Add(new ToolStripSeparator());
+            Item("Edit…", "E", EditPhoto, true);
             Item("Copy photo", "Ctrl+C", CopyPhoto, has);
             Item("Copy file path", "", CopyPath, cur);
             Item("Show in File Explorer", "Ctrl+E", ShowInFolder, cur);
@@ -520,13 +522,20 @@ namespace SwiftPhoto
             ShellRun(win11 ? "ms-settings:defaultapps?registeredAppUser=Swift%20Photo%20Viewer" : "ms-settings:defaultapps", "", null);
         }
 
-        sealed class DarkColors : ProfessionalColorTable
+        internal sealed class DarkColors : ProfessionalColorTable
         {
             static readonly Color Back = Color.FromArgb(0x2A, 0x2A, 0x2A), Hot = Color.FromArgb(0x40, 0x40, 0x40), Line = Color.FromArgb(0x45, 0x45, 0x45);
             public override Color ToolStripDropDownBackground { get { return Back; } }
             public override Color ImageMarginGradientBegin { get { return Back; } }
             public override Color ImageMarginGradientMiddle { get { return Back; } }
             public override Color ImageMarginGradientEnd { get { return Back; } }
+            public override Color MenuStripGradientBegin { get { return Color.FromArgb(0x20, 0x20, 0x20); } }
+            public override Color MenuStripGradientEnd { get { return Color.FromArgb(0x20, 0x20, 0x20); } }
+            public override Color MenuItemSelectedGradientBegin { get { return Hot; } }
+            public override Color MenuItemSelectedGradientEnd { get { return Hot; } }
+            public override Color MenuItemPressedGradientBegin { get { return Back; } }
+            public override Color MenuItemPressedGradientMiddle { get { return Back; } }
+            public override Color MenuItemPressedGradientEnd { get { return Back; } }
             public override Color MenuBorder { get { return Line; } }
             public override Color MenuItemBorder { get { return Hot; } }
             public override Color MenuItemSelected { get { return Hot; } }
@@ -538,7 +547,7 @@ namespace SwiftPhoto
             public override Color ButtonSelectedBorder { get { return Hot; } }
         }
 
-        sealed class DarkRenderer : ToolStripProfessionalRenderer
+        internal sealed class DarkRenderer : ToolStripProfessionalRenderer
         {
             public DarkRenderer() : base(new DarkColors()) { RoundedEdges = false; }
             protected override void OnRenderArrow(ToolStripArrowRenderEventArgs e) { e.ArrowColor = TextColor; base.OnRenderArrow(e); }
@@ -711,6 +720,7 @@ namespace SwiftPhoto
                 case Keys.S: SetSlideshow(!slideshow); return true;
                 case Keys.T: ToggleStrip(); return true;
                 case Keys.I: ToggleInfo(); return true;
+                case Keys.E: EditPhoto(); return true;
                 case Keys.F1: helpVisible = !helpVisible; Invalidate(); return true;
                 case Keys.F5: Reload(); return true;
                 case Keys.Delete: DeletePhoto(); return true;

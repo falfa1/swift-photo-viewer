@@ -15,8 +15,8 @@ using SwiftPhoto;
 #if !SCALING_TEST    // that test compiles this file together with the viewer, which has its own
 [assembly: AssemblyTitle("Swift Photo Viewer Setup")]
 [assembly: AssemblyProduct("Swift Photo Viewer")]
-[assembly: AssemblyVersion("1.0.1.0")]
-[assembly: AssemblyFileVersion("1.0.1.0")]
+[assembly: AssemblyVersion("1.1.0.0")]
+[assembly: AssemblyFileVersion("1.1.0.0")]
 [assembly: TargetFramework(".NETFramework,Version=v4.6.2", FrameworkDisplayName = ".NET Framework 4.6.2")]
 #endif
 
@@ -169,12 +169,12 @@ namespace SwiftPhotoSetup
             Set(ApplicationsKey + @"\shell\open\command", null, open);
             Set(ApplicationsKey + @"\DefaultIcon", null, icon);
             Set(@"Software\SwiftPhoto\Capabilities", "ApplicationName", AppName);
-            Set(@"Software\SwiftPhoto\Capabilities", "ApplicationDescription", "A fast photo viewer");
+            Set(@"Software\SwiftPhoto\Capabilities", "ApplicationDescription", "A fast photo viewer and editor");
             Set(@"Software\SwiftPhoto\Capabilities", "ApplicationIcon", icon);
-            foreach (string ext in Formats.Extensions)
+            foreach (string ext in Formats.Everything)
             {
                 string id = ProgId + ext;
-                Set(@"Software\Classes\" + id, null, ext.Substring(1).ToUpperInvariant() + " photo");
+                Set(@"Software\Classes\" + id, null, ext == ".sphoto" ? "Swift Photo project" : ext.Substring(1).ToUpperInvariant() + " photo");
                 Set(@"Software\Classes\" + id + @"\DefaultIcon", null, icon);
                 Set(@"Software\Classes\" + id + @"\shell\open\command", null, open);
                 Set(@"Software\Classes\" + ext + @"\OpenWithProgids", id, "");
@@ -197,7 +197,7 @@ namespace SwiftPhotoSetup
             CloseRunning(exe);
 
             foreach (string link in new string[] { StartMenuLink, DesktopLink }) if (LinkTarget(link, exe)) TryDelete(link);
-            foreach (string ext in Formats.Extensions)
+            foreach (string ext in Formats.Everything)
             {
                 Registry.CurrentUser.DeleteSubKeyTree(@"Software\Classes\" + ProgId + ext, false);
                 using (RegistryKey k = Registry.CurrentUser.OpenSubKey(@"Software\Classes\" + ext + @"\OpenWithProgids", true))
@@ -211,10 +211,10 @@ namespace SwiftPhotoSetup
             List<string> mine = new List<string> { exe, Path.Combine(folder, UninstallName), exe + ".new", Path.Combine(folder, UninstallName + ".new") };
             if (Directory.Exists(folder)) { mine.AddRange(Directory.GetFiles(folder, ExeName + ".*.old")); mine.AddRange(Directory.GetFiles(folder, UninstallName + ".*.old")); }
             string data = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "SwiftPhoto");
-            foreach (string f in new string[] { "settings.ini", "log.txt", "startup.prof" }) mine.Add(Path.Combine(data, f));
+            foreach (string f in new string[] { "settings.ini", "log.txt", "startup.prof", "editor.prof" }) mine.Add(Path.Combine(data, f));
             if (Directory.Exists(data)) mine.AddRange(Directory.GetFiles(data, "settings.ini.*.tmp"));
             foreach (string f in mine) for (int i = 0; i < 25 && !TryDelete(f); i++) Thread.Sleep(200);
-            foreach (string d in new string[] { folder, data })
+            foreach (string d in new string[] { folder, Path.Combine(data, "recovery"), data })      // unsaved edits in "recovery" stay
                 try { if (Directory.Exists(d) && Directory.GetFileSystemEntries(d).Length == 0) Directory.Delete(d); } catch (IOException) { }
             if (File.Exists(exe)) throw new Exception("Some files are still in use. Close Swift Photo Viewer and try again.");
         }

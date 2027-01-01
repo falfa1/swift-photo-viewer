@@ -12,7 +12,7 @@ function Invoke-Csc([string[]]$CscArgs) {
     if ($LASTEXITCODE -ne 0) { throw "Build failed" }
 }
 $refs = '/r:System.dll', '/r:System.Core.dll', '/r:System.Drawing.dll', '/r:System.Windows.Forms.dll', '/r:Microsoft.VisualBasic.dll'
-$app = Get-ChildItem "$root\src\*.cs" | ForEach-Object FullName
+$app = Get-ChildItem "$root\src" -Recurse -Filter *.cs | ForEach-Object FullName
 
 Invoke-Csc (@('/target:winexe', '/unsafe', '/platform:anycpu', "/out:$root\dist\SwiftPhoto.exe", "/win32icon:$root\src\app.ico",
     "/win32manifest:$root\src\app.manifest", "/resource:$root\src\app.ico,app.ico") + $refs + $app)
@@ -24,6 +24,7 @@ if (Test-Path "$root\setup\Setup.cs") {
 if ($Tests) {
     foreach ($p in 'x64', 'x86') {
         Invoke-Csc (@('/target:exe', '/unsafe', "/platform:$p", '/main:SwiftPhoto.Tests', "/out:$root\obj\Tests-$p.exe") + $refs + $app + "$root\tests\Tests.cs")
+        Invoke-Csc (@('/target:exe', '/unsafe', "/platform:$p", '/main:SwiftPhoto.Editing.EditorTests', "/out:$root\obj\EditorTests-$p.exe") + $refs + $app + "$root\tests\EditorTests.cs")
     }
     Invoke-Csc (@('/target:exe', '/unsafe', '/define:SCALING_TEST', '/main:SwiftPhoto.Scaling', "/out:$root\obj\Scaling.exe", "/win32manifest:$root\src\app.manifest", "/resource:$root\src\app.ico,app.ico") + $refs + $app + "$root\setup\Setup.cs" + "$root\tests\Scaling.cs")
 }
