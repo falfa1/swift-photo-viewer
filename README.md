@@ -34,3 +34,7 @@ If something goes wrong, details are in `%LOCALAPPDATA%\SwiftPhoto\log.txt`.
 
     bash run-tests.sh <work folder>                    # formats, corrupt files, killed helpers, speed
     tests/ui.ps1, tests/install.ps1                    # drive the real window and the real installer
+
+## License
+
+MIT. See [LICENSE](LICENSE).
