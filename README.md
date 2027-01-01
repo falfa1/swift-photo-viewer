@@ -33,6 +33,7 @@ If something goes wrong, details are in `%LOCALAPPDATA%\SwiftPhoto\log.txt`.
 ## Tests
 
     bash run-tests.sh <work folder>                    # formats, corrupt files, killed helpers, speed
+    obj\Scaling.exe <viewer exe> <photo> <output folder>   # no cut-off text at 100% to 300% display scaling
     tests/ui.ps1, tests/install.ps1                    # drive the real window and the real installer
 
 ## License

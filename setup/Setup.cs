@@ -12,11 +12,13 @@ using System.Windows.Forms;
 using Microsoft.Win32;
 using SwiftPhoto;
 
+#if !SCALING_TEST    // that test compiles this file together with the viewer, which has its own
 [assembly: AssemblyTitle("Swift Photo Viewer Setup")]
 [assembly: AssemblyProduct("Swift Photo Viewer")]
-[assembly: AssemblyVersion("1.0.0.0")]
-[assembly: AssemblyFileVersion("1.0.0.0")]
+[assembly: AssemblyVersion("1.0.1.0")]
+[assembly: AssemblyFileVersion("1.0.1.0")]
 [assembly: TargetFramework(".NETFramework,Version=v4.6.2", FrameworkDisplayName = ".NET Framework 4.6.2")]
+#endif
 
 namespace SwiftPhotoSetup
 {
@@ -291,44 +293,78 @@ namespace SwiftPhotoSetup
         readonly Button install = new Button(), close = new Button();
         readonly CheckBox desktop = new CheckBox(), makeDefault = new CheckBox();
         readonly Label title = new Label(), text = new Label();
+        readonly PictureBox pic = new PictureBox();
         readonly string folder;
+        readonly float scale;
         string exe;
 
-        public SetupForm(string dir)
+        public SetupForm(string dir) : this(dir, ScreenScale()) { }
+
+        /// <param name="displayScale">1 at 100% display scaling, 1.5 at 150% and so on</param>
+        internal SetupForm(string dir, float displayScale)
         {
             folder = dir;
+            scale = displayScale;
             bool update = File.Exists(Path.Combine(dir, Installer.ExeName));
-            Font = new Font("Segoe UI", 9.75f);
-            AutoScaleDimensions = new SizeF(96, 96);
-            AutoScaleMode = AutoScaleMode.Dpi;
-            ClientSize = new Size(460, 268);
+            AutoScaleMode = AutoScaleMode.None;         // Arrange does the scaling
+            Font = new Font("Segoe UI", S(13), GraphicsUnit.Pixel);
             FormBorderStyle = FormBorderStyle.FixedDialog;
             MaximizeBox = false;
             StartPosition = FormStartPosition.CenterScreen;
             BackColor = Color.White;
             Text = "Swift Photo Viewer Setup";
-            PictureBox pic = new PictureBox { Bounds = new Rectangle(24, 24, 64, 64), SizeMode = PictureBoxSizeMode.Zoom };
+            pic.SizeMode = PictureBoxSizeMode.Zoom;
             using (Stream s = typeof(SetupForm).Assembly.GetManifestResourceStream("app.ico"))
-                if (s != null) { Icon = new Icon(s); using (Icon big = new Icon(Icon, 64, 64)) pic.Image = big.ToBitmap(); }
-            title.SetBounds(104, 24, 340, 32);
-            title.Font = new Font("Segoe UI Semibold", 15f);
+                if (s != null) { Icon = new Icon(s); using (Icon big = new Icon(Icon, S(64), S(64))) pic.Image = big.ToBitmap(); }
+            title.Font = new Font("Segoe UI Semibold", S(20), GraphicsUnit.Pixel);
             title.Text = "Swift Photo Viewer";
-            text.SetBounds(106, 58, 336, 46);
             text.ForeColor = Color.FromArgb(90, 90, 90);
             text.Text = update ? "A version is already installed. This will update it." : "A fast photo viewer for Windows 10 and 11.\nInstalls for you only. No administrator needed.";
-            desktop.SetBounds(106, 116, 336, 26);
             desktop.Text = "Add a shortcut to the &desktop";
-            makeDefault.SetBounds(106, 144, 336, 26);
-            makeDefault.Text = "Then open Settings to make it my de&fault";
-            install.SetBounds(232, 212, 100, 34);
+            makeDefault.Text = "Make it my de&fault photo app (opens Settings)";
             install.Text = update ? "&Update" : "&Install";
             install.Click += delegate { Go(); };
-            close.SetBounds(342, 212, 94, 34);
             close.Text = "Cancel";
             close.Click += delegate { Close(); };
             foreach (Button b in new Button[] { install, close }) b.FlatStyle = FlatStyle.System;
             AcceptButton = install; CancelButton = close;
             Controls.AddRange(new Control[] { pic, title, text, desktop, makeDefault, install, close });
+            Arrange();
+        }
+
+        static float ScreenScale() { using (Graphics g = Graphics.FromHwnd(IntPtr.Zero)) return Math.Max(1, g.DpiX / 96f); }
+
+        int S(double v) { return (int)Math.Round(v * scale); }
+
+        /// <summary>Sizes everything from the text it holds, so nothing is cut off at any display scaling.</summary>
+        void Arrange()
+        {
+            int pad = S(24), x = pad + S(64) + S(18), width = S(460);
+            foreach (Control c in new Control[] { title, desktop, makeDefault }) width = Math.Max(width, x + c.GetPreferredSize(Size.Empty).Width + pad);
+            int room = width - x - pad, y = pad;
+            pic.SetBounds(pad, pad, S(64), S(64));
+            foreach (Label l in new Label[] { title, text })
+            {
+                Size need = l.GetPreferredSize(new Size(room, 0));
+                l.SetBounds(x, y, room, need.Height);
+                y += need.Height + S(l == title ? 2 : 14);
+            }
+            foreach (CheckBox c in new CheckBox[] { desktop, makeDefault })
+            {
+                Size need = c.GetPreferredSize(Size.Empty);
+                c.SetBounds(x, y, need.Width, need.Height + S(2));
+                y += need.Height + S(8);
+            }
+            y = Math.Max(y, pad + S(64)) + S(26);
+            int right = width - pad;
+            foreach (Button b in new Button[] { close, install })
+            {
+                Size need = TextRenderer.MeasureText(b.Text, b.Font);
+                int w = Math.Max(S(96), need.Width + S(28)), h = Math.Max(S(34), need.Height + S(12));
+                b.SetBounds(right - w, y, w, h);
+                right -= w + S(10);
+            }
+            ClientSize = new Size(width, install.Bottom + S(22));
         }
 
         void Go()
@@ -346,6 +382,7 @@ namespace SwiftPhotoSetup
                 desktop.Visible = makeDefault.Visible = false;
                 install.Text = "&Open it";
                 close.Text = "Close";
+                Arrange();
             }
             catch (Exception e)
             {

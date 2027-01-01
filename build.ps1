@@ -25,5 +25,6 @@ if ($Tests) {
     foreach ($p in 'x64', 'x86') {
         Invoke-Csc (@('/target:exe', '/unsafe', "/platform:$p", '/main:SwiftPhoto.Tests', "/out:$root\obj\Tests-$p.exe") + $refs + $app + "$root\tests\Tests.cs")
     }
+    Invoke-Csc (@('/target:exe', '/unsafe', '/define:SCALING_TEST', '/main:SwiftPhoto.Scaling', "/out:$root\obj\Scaling.exe", "/win32manifest:$root\src\app.manifest", "/resource:$root\src\app.ico,app.ico") + $refs + $app + "$root\setup\Setup.cs" + "$root\tests\Scaling.cs")
 }
 Get-ChildItem "$root\dist" | Select-Object Name, Length
