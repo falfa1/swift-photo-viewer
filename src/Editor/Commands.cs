@@ -103,7 +103,9 @@ namespace SwiftPhoto.Editing
             C("auto.tone", "&Image/Auto tone", Ctrl | Shift | Keys.L, pixels, delegate { Auto("Auto tone", 1); });
             C("auto.color", "&Image/Auto color", Ctrl | Shift | Keys.B, pixels, delegate { Auto("Auto color", 2); });
             C("auto.equalize", "&Image/Equalize", Keys.None, pixels, delegate { Auto("Equalize", 3); });
-            C("auto.film", "&Image/Convert film negative", Keys.None, pixels, delegate { Auto("Convert film negative", 4); });
+            C("auto.film", "&Image/Convert film negative/Auto (balanced)", Keys.None, pixels, delegate { FilmNeg("Convert film negative", 0); });
+            C("auto.film.kodak", "&Image/Convert film negative/Kodak 400 (warm)", Keys.None, pixels, delegate { FilmNeg("Convert film negative, Kodak 400", 1); });
+            C("auto.film.fuji", "&Image/Convert film negative/Fujifilm 400 (cool)", Keys.None, pixels, delegate { FilmNeg("Convert film negative, Fujifilm 400", 2); });
             Line("&Image");
             C("image.size", "&Image/Image size…", Ctrl | Alt | Keys.I, has, ImageSize);
             C("image.canvas", "&Image/Canvas size…", Ctrl | Alt | Keys.C, has, CanvasSize);
@@ -278,7 +280,13 @@ namespace SwiftPhoto.Editing
         void Auto(string name, int kind)
         {
             DocState s = Doc;
-            Run(name, delegate(Cancel c) { Raster r = s.Current.Adjust != null ? Compositor.Flatten(s, s.SelArea, c) : s.Current.ToRaster(s.SelArea); return Ops.Recolor(s, kind == 3 ? Adjusts.Equalize(r) : kind == 4 ? Adjusts.FilmNegative(r) : Adjusts.Auto(r, kind), c); });
+            Run(name, delegate(Cancel c) { Raster r = s.Current.Adjust != null ? Compositor.Flatten(s, s.SelArea, c) : s.Current.ToRaster(s.SelArea); return Ops.Recolor(s, kind == 3 ? Adjusts.Equalize(r) : Adjusts.Auto(r, kind), c); });
+        }
+
+        void FilmNeg(string name, int stock)
+        {
+            DocState s = Doc;
+            Run(name, delegate(Cancel c) { Raster r = s.Current.Adjust != null ? Compositor.Flatten(s, s.SelArea, c) : s.Current.ToRaster(s.SelArea); return Ops.Recolor(s, Adjusts.FilmNegative(r, stock), c); });
         }
 
         void Duplicate()

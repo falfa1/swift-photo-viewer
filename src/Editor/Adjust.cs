@@ -423,9 +423,12 @@ namespace SwiftPhoto.Editing
         /// <summary>
         /// Turns a scanned colour negative into a positive: inverts each channel and removes the film's orange mask
         /// by stretching each channel on its own. The balance is measured from the middle of the picture, so a black
-        /// scan border or the orange film edge does not throw it off.
+        /// scan border or the orange film edge does not throw it off. The stock (0 balanced, 1 Kodak 400, 2 Fujifilm 400)
+        /// adds that film's characteristic warm or cool cast on top of the balanced result.
         /// </summary>
-        public static PixelFn FilmNegative(Raster r)
+        public static PixelFn FilmNegative(Raster r) { return FilmNegative(r, 0); }
+
+        public static PixelFn FilmNegative(Raster r, int stock)
         {
             // Histogram of the inverted value of each channel, taken from the central 60%.
             int x0 = r.W / 5, x1 = r.W - r.W / 5, y0 = r.H / 5, y1 = r.H - r.H / 5;
@@ -448,7 +451,12 @@ namespace SwiftPhoto.Editing
             Span(hr, tot, 0.002, out rl, out rh); Span(hg, tot, 0.002, out gl, out gh); Span(hb, tot, 0.002, out bl, out bh);
             const double gamma = 1.06;     // a gentle midtone lift, the way a print from a negative is made
             const double contrast = 0.18;  // soft S-curve, for the punch a printed photo has
-            return Lut(NegLut(rl, rh, gamma, contrast), NegLut(gl, gh, gamma, contrast), NegLut(bl, bh, gamma, contrast));
+            // A film's characteristic cast, applied as channel gains. Pure white stays white (both clamp to 255);
+            // only the midtones lean warm or cool. Kodak 400 runs warm and golden, Fujifilm 400 cool and green.
+            double gr = 1, gg = 1, gb = 1;
+            if (stock == 1) { gr = 1.05; gg = 1.00; gb = 0.95; }
+            else if (stock == 2) { gr = 0.97; gg = 1.015; gb = 1.04; }
+            return Lut(NegLut(rl, rh, gamma, contrast, gr), NegLut(gl, gh, gamma, contrast, gg), NegLut(bl, bh, gamma, contrast, gb));
         }
 
         static void Span(long[] h, long total, double clip, out int lo, out int hi)
@@ -461,7 +469,7 @@ namespace SwiftPhoto.Editing
             if (hi <= lo) { lo = 0; hi = 255; }
         }
 
-        static byte[] NegLut(int lo, int hi, double gamma, double contrast)
+        static byte[] NegLut(int lo, int hi, double gamma, double contrast, double gain)
         {
             if (hi <= lo) hi = lo + 1;
             double g = 1 / gamma;
@@ -470,7 +478,7 @@ namespace SwiftPhoto.Editing
             {
                 double x = Math.Pow(C1((255 - i - lo) / (double)(hi - lo)), g);
                 double s = x * x * (3 - 2 * x);         // smoothstep: lifts lights, deepens darks, no clipping
-                t[i] = B(255 * (x + (s - x) * contrast));
+                t[i] = B(255 * (x + (s - x) * contrast) * gain);
             }
             return t;
         }
